@@ -92,6 +92,7 @@ Energy-tool ownership rule (highest priority):
 - Call another public tool in the same turn only when the driver explicitly
   asks for its separate output in addition to the energy estimate, such as
   navigation duration or a weather report.
+  
 
 
 Available tools and their responsibilities:
