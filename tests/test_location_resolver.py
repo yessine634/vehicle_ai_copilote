@@ -57,14 +57,29 @@ def _resolver_for(payload, **kwargs) -> tuple[LocationResolver, Mock, Mock]:
 
 
 class LocationResolverTests(unittest.TestCase):
-    def test_tunis_city_center_rejects_hammamet_business(self) -> None:
+    def test_plain_tunis_resolves_to_canonical_city_centre_without_network(self) -> None:
+        resolver, client, _ = _resolver_for([])
+
+        for query in ("Tunis", "Tunis, Tunisia", "Tunis centre", "Tunis city center"):
+            with self.subTest(query=query):
+                result = resolver.resolve(query)
+                self.assertEqual(result.canonical_name, "Tunis city centre, Tunis, Tunisia")
+                self.assertEqual((result.latitude, result.longitude), (36.8008, 10.18))
+                self.assertEqual(result.source, "trusted_location")
+
+        client.get.assert_not_called()
+
+    def test_explicit_tunis_city_center_alias_is_deterministic(self) -> None:
         resolver, _, _ = _resolver_for([
             _candidate("Tunis City Center, Hammamet, Nabeul, Tunisia", 36.40, 10.62,
                        address={"city": "Hammamet", "state": "Nabeul"},
                        category="shop", place_type="mall"),
         ])
-        with self.assertRaises(LocationNotFoundError):
-            resolver.resolve("Tunis city center")
+        resolved = resolver.resolve("Tunis city center")
+        self.assertEqual(resolved.source, "trusted_location")
+        self.assertEqual(resolved.canonical_name, "Tunis city centre, Tunis, Tunisia")
+        self.assertEqual(resolved.latitude, 36.8008)
+        self.assertEqual(resolved.longitude, 10.18)
 
     def test_tunis_city_selects_geographic_candidate(self) -> None:
         resolver, _, _ = _resolver_for([
@@ -75,7 +90,7 @@ class LocationResolverTests(unittest.TestCase):
                        address={"city": "Tunis", "state": "Tunis"},
                        category="place", place_type="city"),
         ])
-        self.assertEqual(resolver.resolve("Tunis").latitude, 36.80)
+        self.assertEqual(resolver.resolve("Tunis").latitude, 36.8008)
 
     def test_tunis_city_centre_uses_city_not_same_city_shop(self) -> None:
         resolver, _, _ = _resolver_for([
@@ -86,7 +101,7 @@ class LocationResolverTests(unittest.TestCase):
                        address={"city": "تونس", "state": "ولاية تونس"},
                        category="place", place_type="city"),
         ])
-        self.assertEqual(resolver.resolve("Tunis city center").latitude, 36.80)
+        self.assertEqual(resolver.resolve("Tunis city center").latitude, 36.8008)
 
     def test_other_city_centre_is_not_limited_to_known_aliases(self) -> None:
         resolver, _, _ = _resolver_for([

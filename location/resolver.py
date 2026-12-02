@@ -343,6 +343,27 @@ DEFAULT_TRUSTED_LOCATIONS: dict[str, ResolvedLocation] = {
 
 }
 
+# A plain “Tunis” request means the capital's city centre in this copilot.
+# Keep it deterministic so Nominatim cannot select a similarly named road or
+# place elsewhere in Tunisia.
+_tunis_centre = _trusted_location(
+    "Tunis city centre, Tunis, Tunisia",
+    36.8008,
+    10.1800,
+)
+for _tunis_alias in (
+    "Tunis",
+    "Tunis, Tunisia",
+    "Tunis city centre",
+    "Tunis city center",
+    "Tunis centre",
+    "Tunis center",
+    "Tunis downtown",
+    "Centre-ville de Tunis",
+    "Centre ville Tunis",
+):
+    DEFAULT_TRUSTED_LOCATIONS[_alias_key(_tunis_alias)] = _tunis_centre
+
 DEFAULT_TRUSTED_LOCATIONS.update(
 
     {
